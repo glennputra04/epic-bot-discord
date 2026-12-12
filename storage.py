@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 # Daily features that each have their own channel per guild (/set-daily-<feature>).
-DAILY_FEATURES = ("qotd", "crossword", "wordsearch", "aredl")
+DAILY_FEATURES = ("qotd", "crossword", "wordsearch", "aredl", "ordering")
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -46,6 +46,7 @@ class Storage:
         self.data.setdefault("puzzle_channels", {})  # day -> [channel ids where today's puzzles were posted]
         self.data.setdefault("solves", {})         # day -> {user_id: {"crossword": [...], "wordsearch": [...]}}
         self.data.setdefault("hangman", {})  # daily AREDL hangman: {"day", "level", "previous", "guilds"}
+        self.data.setdefault("ordering", {})  # Demonlist Ordering: {"round", "levels", "previous", "guilds"}
         rng = self.data.setdefault("rng", {})  # AREDL RNG spawns
         rng.setdefault("channels", {})  # guild_id -> channel id for hourly spawns
         rng.setdefault("spawns", {})    # guild_id -> current spawn (card + channel/message ids, claimed_by)

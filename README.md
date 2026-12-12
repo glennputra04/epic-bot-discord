@@ -6,13 +6,14 @@ A Python Discord bot with daily puzzles and two AREDL games:
 - **🧩 Daily Crossword:** a crossword built from `words.json`, with a **Play on Puzzel** link from the [Puzzel.org Puzzle API](https://puzzel.org/en/developers/puzzle-api).
 - **🔎 Daily Word Search:** an 8-word search built from the same list, also with a Puzzel link. Players get each word's clue but not the word itself, so they work out the word and then find it in the grid.
 - **🎯 Daily AREDL Hangman:** guess the name of a level from the [AREDL API](https://api.aredl.net/v2/docs), with its description as a hint and 3 lives per player. The level's verification video is posted when it's solved.
+- **📊 Demonlist Ordering:** five random AREDL demons to sort from hardest to easiest, with a new set every 12 hours.
 - **🎰 AREDL RNG:** a random AREDL level spawns every hour; the first person to type `collect` adds it to their inventory. Higher-ranked levels are rarer.
 
 Every date always gives the same puzzles, so the whole server solves the same ones.
 
 ## Answering
 
-Type answers in the crossword or word search daily channel. The bot reacts ✅ if you're right and ❌ if you're wrong. Uppercase and lowercase don't matter.
+Type answers in the crossword or word search daily channel. The bot deletes a correct answer (so nobody can copy it) and reacts ❌ to a wrong one. Deleting needs **Manage Messages**; without it, correct answers get ✅ instead. Uppercase and lowercase don't matter.
 
 | Message | Meaning |
 |---|---|
@@ -37,6 +38,16 @@ _ _ _ _ _ _ _  /  _ _
 - The puzzle stays open until someone completes the name. A solved puzzle stays solved until the next round, and the next round's post in the AREDL daily channel reveals the previous level either way.
 - `/hangman giveup` is personal: it shows you the answer (only you see it) and puts you out for the round. It doesn't end the puzzle for anyone else.
 
+## Demonlist Ordering
+
+Five random demons from the AREDL main list, labelled A–E, posted to the ordering channel (`/set-daily-ordering`) at 06:00 and 18:00 UTC, offset from the hangman's 00:00 and 12:00. Everyone gets the same five; each server has its own progress.
+
+- Type the letters from hardest to easiest (lowest list position first) in that channel or as a reply to the board, for example `C A E B D` (spaces, commas and `>` are fine). `/ordering guess` works too and only you see the result.
+- Your guess is **deleted right away** so nobody can copy it, whether it's right or wrong. A wrong guess gets a short message saying how many demons are in the right spot; it deletes itself after a few seconds.
+- You get **3 tries** per round. A correct order gets a congrats message that stays up, and anyone can solve it, not only the first person.
+- The next round's post reveals the previous order with each demon's position. `/ordering start` shows the current board and who has solved it.
+- Deleting guesses needs the bot to have **Manage Messages** in the channel.
+
 ## AREDL RNG
 
 Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AREDL main list spawns there every hour, on the hour. The first person to type **`collect`** in that channel keeps it. An uncollected level gets away when the next one spawns.
@@ -59,6 +70,8 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 | `/hangman start` | Show the current AREDL hangman board |
 | `/hangman guess` | Guess a letter/digit or the full level name |
 | `/hangman giveup` | See the answer (only you see it); you're out for this round |
+| `/ordering start` | Show this round's Demonlist Ordering board |
+| `/ordering guess` | Send your order, hardest to easiest (only you see the result) |
 | `/inventory [user] [page]` | AREDL levels you (or someone else) collected |
 | `/rarities` | AREDL RNG rarities and the chance of each per spawn |
 | `/set-aredl-rng [channel]` | *(Manage Server)* Spawn a random AREDL level in a channel every hour (default: this one) |
@@ -67,6 +80,7 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 | `/set-daily-crossword [channel]` | *(Manage Server)* Post the daily crossword in a channel (default: this one) |
 | `/set-daily-wordsearch [channel]` | *(Manage Server)* Post the daily word search in a channel (default: this one) |
 | `/set-daily-aredl [channel]` | *(Manage Server)* Post the daily AREDL hangman in a channel (default: this one) |
+| `/set-daily-ordering [channel]` | *(Manage Server)* Post Demonlist Ordering in a channel (default: this one) |
 | `/unset-daily` | *(Manage Server)* Turn one daily post (or all of them) off in this server |
 | `/daily-channels` | *(Manage Server)* Show where each daily post goes (only you see it) |
 | `/setchannel` | *(Manage Server)* Send all daily posts to this channel (shortcut for every `/set-daily-*`) |
@@ -76,7 +90,7 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 
 Each daily post goes only to its own channel, so you can split them up per server:
 
-- Question of the Day, crossword and word search are posted at `POST_TIME` (`TIMEZONE`); the hangman at 00:00 and 12:00 UTC.
+- Question of the Day, crossword and word search are posted at `POST_TIME` (`TIMEZONE`); the hangman at 00:00 and 12:00 UTC; Demonlist Ordering at 06:00 and 18:00 UTC.
 - `DAILY_CHANNEL_ID` in `.env` is the default for any feature a server hasn't set or turned off.
 - `/unset-daily` turns a feature off for that server, including the `DAILY_CHANNEL_ID` default.
 - Servers set up with the old `/setchannel` keep getting every feature in that channel after upgrading.
@@ -147,6 +161,7 @@ wordsearch.py  Word search generator and text renderer
 hangman.py     Daily AREDL hangman: API client, masking, guesses and lives
 ratelimit.py   Per-user/per-channel rate limits (token bucket)
 words.json     Word/clue bank
+ordering.py    Demonlist Ordering: rounds, picking demons, guesses and tries
 aredl_rng.py   AREDL RNG: rarities, weighted spawns, inventories
 storage.py     JSON file storage (data/state.json + data/leaderboard.json + data/inventory.json)
 ```

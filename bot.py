@@ -21,6 +21,7 @@ import answers  # noqa: E402
 import aredl_rng  # noqa: E402
 import game  # noqa: E402
 import hangman  # noqa: E402
+import ordering  # noqa: E402
 import puzzel  # noqa: E402
 import ratelimit  # noqa: E402
 from qotd import fetch_question  # noqa: E402
@@ -48,6 +49,7 @@ CORRECT, WRONG = "✅", "❌"
 storage = Storage(DATA_FILE, LEADERBOARD_FILE, INVENTORY_FILE)
 puzzel_lock = asyncio.Lock()
 hangman_lock = asyncio.Lock()
+ordering_lock = asyncio.Lock()
 puzzel_attempted: set[tuple[str, str]] = set()  # (day, kind) already tried since startup
 
 
@@ -295,6 +297,7 @@ class DailyBot(discord.Client):
             await self.tree.sync()
         daily_post.start()
         hangman_daily.start()
+        ordering_rounds.start()
         rng_hourly.start()
 
     async def on_ready(self) -> None:
@@ -308,6 +311,8 @@ class DailyBot(discord.Client):
         if message.author.bot or message.guild is None:
             return
         if await handle_collect(message):
+            return
+        if await handle_ordering(message):
             return
         if await handle_hangman(message):
             return
@@ -360,6 +365,9 @@ async def handle_answer(message: discord.Message) -> None:
         return
 
     kind, key = result
+    # Delete correct answers so nobody can copy them (falls back to ✅ without Manage Messages).
+    if not await safe_delete(message):
+        await safe_react(message, CORRECT)
     cw, ws = game.puzzles_for(day)
     total = len(cw.entries) if kind == game.CROSSWORD else len(ws.words)
     completed = False
@@ -374,10 +382,21 @@ async def handle_answer(message: discord.Message) -> None:
                 score["crosswords" if kind == game.CROSSWORD else "wordsearches"] += 1
             storage.save()
 
-    await safe_react(message, CORRECT)
     if completed:
         name = "crossword" if kind == game.CROSSWORD else "word search"
         await message.channel.send(f"🎉 {message.author.mention} completed today's {name}!")
+
+
+async def safe_delete(message: discord.Message) -> bool:
+    """Delete a player's message. False (after logging) when the bot lacks Manage Messages."""
+    try:
+        await message.delete()
+        return True
+    except discord.NotFound:
+        return True  # already gone
+    except discord.HTTPException as exc:
+        log.warning("Couldn't delete a message in #%s: %s (needs Manage Messages)", message.channel, exc)
+        return False
 
 
 async def safe_react(message: discord.Message, emoji: str) -> None:
@@ -648,12 +667,15 @@ DAILY_LABELS = {
     game.CROSSWORD: "🧩 Daily Crossword",
     game.WORDSEARCH: "🔎 Daily Word Search",
     "aredl": "🎯 Daily AREDL Hangman",
+    "ordering": "📊 Demonlist Ordering",
 }
 
 
 def post_time(feature: str) -> str:
     if feature in POST_FEATURES:
         return f"{POST_HOUR:02d}:{POST_MINUTE:02d} {TZ.key}"
+    if feature == "ordering":
+        return " and ".join(f"{t:%H:%M}" for t in ordering.post_times()) + " UTC"
     return "00:00 and 12:00 UTC"
 
 
@@ -688,7 +710,11 @@ async def set_daily(interaction: discord.Interaction, features: tuple[str, ...],
     if game.CROSSWORD in features or game.WORDSEARCH in features:
         no_react = missing_perms(target, me, ("add_reactions", "read_message_history"))
         if no_react:
-            lines.append(f"⚠️ I'm missing **{', '.join(no_react)}** there, so I can't react ✅/❌ to answers.")
+            lines.append(f"⚠️ I'm missing **{', '.join(no_react)}** there, so I can't react ❌ to wrong answers.")
+    if {game.CROSSWORD, game.WORDSEARCH, "ordering"} & set(features):
+        if missing_perms(target, me, ("manage_messages",)):
+            lines.append("⚠️ I'm missing **Manage Messages** there, so I can't delete answers and guesses "
+                         "(correct crossword/word search answers get ✅ instead).")
     await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
 
@@ -715,6 +741,7 @@ for _feature in DAILY_FEATURES:
     app_commands.Choice(name="Crossword", value=game.CROSSWORD),
     app_commands.Choice(name="Word Search", value=game.WORDSEARCH),
     app_commands.Choice(name="AREDL Hangman", value="aredl"),
+    app_commands.Choice(name="Demonlist Ordering", value="ordering"),
     app_commands.Choice(name="All of them", value="all"),
 ])
 @app_commands.guild_only()
@@ -756,7 +783,7 @@ async def daily_channels_cmd(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-@client.tree.command(name="setchannel", description="Send all daily posts (question, puzzles, hangman) to this channel")
+@client.tree.command(name="setchannel", description="Send all daily posts (question, puzzles, hangman, ordering) to this channel")
 @app_commands.guild_only()
 @app_commands.default_permissions(manage_guild=True)
 async def setchannel_cmd(interaction: discord.Interaction) -> None:
@@ -834,6 +861,191 @@ async def hangman_giveup_cmd(interaction: discord.Interaction) -> None:
 
 
 client.tree.add_command(hangman_group)
+
+
+# --------------------------------------------------------------------------- #
+# Demonlist Ordering: put five AREDL demons in order, hardest to easiest
+# --------------------------------------------------------------------------- #
+TEMP_SECONDS = 8  # how long private-ish chat feedback stays up before it deletes itself
+
+
+async def ordering_ready() -> bool:
+    """Make sure this round's five demons are chosen. Only downloads when the round changes."""
+    key = ordering.current_round()
+    if ordering.current(storage.data["ordering"], key):
+        return True
+    async with ordering_lock:
+        if not ordering.current(storage.data["ordering"], key):
+            levels = await hangman.fetch_levels()
+            async with storage.lock:
+                if ordering.ensure_round(storage.data["ordering"], key, levels):
+                    storage.save()
+    ready = ordering.current(storage.data["ordering"], key)
+    if not ready:
+        log.warning("No AREDL levels available for Demonlist Ordering %s", key)
+    return ready
+
+
+def ordering_names(levels: list[dict], reveal: bool) -> str:
+    """The shown A–E list, or (reveal) the answer from hardest to easiest with positions."""
+    def name(lv: dict) -> str:
+        return discord.utils.escape_markdown(lv["name"]) + (" (2P)" if lv.get("two_player") and "2P" not in lv["name"] else "")
+
+    if reveal:
+        order = sorted(range(len(levels)), key=lambda i: levels[i]["position"])
+        return "\n".join(f"`{n}.` **{ordering.LABELS[i]}** · {name(levels[i])} — #{levels[i]['position']}"
+                         for n, i in enumerate(order, 1))
+    return "\n".join(f"**{ordering.LABELS[i]}** · {name(lv)}" for i, lv in enumerate(levels))
+
+
+def ordering_embed(b: ordering.Board, note: str | None = None) -> discord.Embed:
+    body = "Put these demons in order from **hardest** to **easiest**:\n\n" + ordering_names(b.levels, reveal=False)
+    embed = discord.Embed(
+        title=f"📊 Demonlist Ordering — {storage.data['ordering']['round']} UTC",
+        description=f"{note}\n\n{body}" if note else body,
+        color=discord.Color.dark_magenta(),
+    )
+    embed.add_field(
+        name="How to play",
+        value=(f"Type the letters from hardest to easiest here (for example `{ordering.LABELS[::-1]}`), "
+               "reply to this post, or use `/ordering guess`. Your guess is deleted so nobody can copy it. "
+               f"You get {ordering.TRIES} tries, and a wrong guess tells you how many are in the right spot."),
+        inline=False,
+    )
+    solvers = ""
+    for uid in b.solvers():
+        if len(solvers) + 25 > 1024:
+            break
+        solvers += f"<@{uid}> "
+    embed.add_field(name="Solved by", value=solvers or "Nobody yet", inline=False)
+    embed.add_field(name="Next round", value=discord.utils.format_dt(ordering.next_reset(), "R"), inline=True)
+    embed.set_footer(text=f"Levels via aredl.net • new round at {post_time('ordering')}")
+    return embed
+
+
+async def send_ordering(channel: discord.abc.Messageable, guild_id: int, note: str | None = None) -> discord.Message:
+    b = ordering.board_for(storage.data["ordering"], guild_id)
+    msg = await channel.send(embed=ordering_embed(b, note))
+    async with storage.lock:
+        b.remember_message(msg.id, msg.channel.id)
+        storage.save()
+    return msg
+
+
+def ordering_feedback(user: discord.abc.User, r: ordering.GuessResult) -> str:
+    later = f"The next round starts {discord.utils.format_dt(ordering.next_reset(), 'R')}."
+    if r.outcome == ordering.CORRECT:
+        tries = "on the first try" if r.attempt == 1 else f"in {r.attempt} tries"
+        return f"🎉 Congrats {user.mention}, you ordered them correctly {tries}!"
+    if r.outcome == ordering.WRONG:
+        left = (f"{r.tries_left} {'try' if r.tries_left == 1 else 'tries'} left." if r.tries_left
+                else f"No tries left. {later}")
+        return f"❌ Not quite, {user.mention}: **{r.spots}/{ordering.COUNT}** in the right spot. {left}"
+    if r.outcome == ordering.DONE:
+        return f"{user.mention}, you already solved this round. {later}"
+    if r.outcome == ordering.OUT:
+        return f"{user.mention}, you're out of tries for this round. {later}"
+    return f"Send all five letters {', '.join(ordering.LABELS)} once each, from hardest to easiest."
+
+
+async def handle_ordering(message: discord.Message) -> bool:
+    """An A–E ordering in a channel with this round's board (or as a reply to it).
+    The guess is always deleted. Returns True when the message was a guess."""
+    data = storage.data["ordering"]
+    if not ordering.current(data, ordering.current_round()):
+        return False
+    state = data["guilds"].get(str(message.guild.id))  # type: ignore[union-attr]
+    if state is None:
+        return False
+    ref = message.reference.message_id if message.reference else None
+    if ref is not None and ref not in state.get("messages", []):
+        return False  # a reply to some other post (e.g. the hangman board)
+    if ref is None and message.channel.id not in state.get("channels", []):
+        return False
+    if ordering.parse(message.content) is None:
+        return False  # just chat
+    await safe_delete(message)
+    if not allow_guess(message):
+        return True
+    b = ordering.Board(data["levels"], state)
+    async with storage.lock:
+        r = b.guess(message.author.id, message.content)
+        storage.save()
+    text = ordering_feedback(message.author, r)
+    try:
+        # Congrats stay up; everything else cleans itself up.
+        await message.channel.send(text, delete_after=None if r.outcome == ordering.CORRECT else TEMP_SECONDS,
+                                   allowed_mentions=discord.AllowedMentions(users=[message.author]))
+    except discord.HTTPException as exc:
+        log.warning("Couldn't answer an ordering guess in #%s: %s", message.channel, exc)
+    return True
+
+
+@tasks.loop(time=ordering.post_times())
+async def ordering_rounds() -> None:
+    if not await ordering_ready():
+        return
+    prev = storage.data["ordering"].get("previous")
+    note = "New round, new demons!"
+    if prev and prev.get("round") == ordering.previous_round() and prev.get("levels"):
+        note += "\n\n**Last round's order:**\n" + ordering_names(prev["levels"], reveal=True)
+    for channel_id in daily_channel_ids("ordering"):
+        channel = await resolve_channel(channel_id)
+        guild = getattr(channel, "guild", None)
+        if channel is None or guild is None:
+            continue
+        try:
+            await send_ordering(channel, guild.id, note)
+        except discord.HTTPException:
+            log.exception("Failed to post Demonlist Ordering to %s", channel_id)
+
+
+@ordering_rounds.before_loop
+async def _wait_ready_ordering() -> None:
+    await client.wait_until_ready()
+
+
+ordering_group = app_commands.Group(
+    name="ordering", description="Demonlist Ordering: sort five AREDL demons from hardest to easiest", guild_only=True
+)
+
+
+@ordering_group.command(name="start", description="Show this round's Demonlist Ordering board")
+async def ordering_start_cmd(interaction: discord.Interaction) -> None:
+    await interaction.response.defer()  # the level list is ~1 MB, which can take over 3 s
+    if not await ordering_ready():
+        await interaction.followup.send("Couldn't reach the AREDL API right now. Try again in a bit.")
+        return
+    b = ordering.board_for(storage.data["ordering"], interaction.guild_id)  # type: ignore[arg-type]
+    msg = await interaction.followup.send(embed=ordering_embed(b), wait=True)
+    async with storage.lock:
+        b.remember_message(msg.id, msg.channel.id)
+        storage.save()
+
+
+@ordering_group.command(name="guess", description="Send your order, hardest to easiest (only you see it)")
+@app_commands.describe(order="The five letters from hardest to easiest, e.g. C A E B D")
+async def ordering_guess_cmd(interaction: discord.Interaction, order: str) -> None:
+    data = storage.data["ordering"]
+    if not ordering.current(data, ordering.current_round()):
+        await interaction.response.send_message("This round isn't loaded yet. Run `/ordering start` first.",
+                                                ephemeral=True)
+        return
+    b = ordering.board_for(data, interaction.guild_id)  # type: ignore[arg-type]
+    async with storage.lock:
+        r = b.guess(interaction.user.id, order)
+        storage.save()
+    text = ordering_feedback(interaction.user, r)
+    if r.outcome != ordering.CORRECT:
+        await interaction.response.send_message(text, ephemeral=True)
+        return
+    await interaction.response.send_message(
+        f"{text}\n\n" + ordering_names(b.levels, reveal=True), ephemeral=True)
+    await interaction.followup.send(f"🎉 Congrats {interaction.user.mention}, you ordered this round's demons correctly!",
+                                    allowed_mentions=discord.AllowedMentions(users=[interaction.user]))
+
+
+client.tree.add_command(ordering_group)
 
 
 # --------------------------------------------------------------------------- #
