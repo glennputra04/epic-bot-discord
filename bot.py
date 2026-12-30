@@ -706,8 +706,10 @@ ABOUT_TEXT = (
     "My creator planned the features and tested everything, and an AI coding assistant helped write "
     "and check the code along the way.\n\n"
     "**Why AI?** I'm a hobby project made for fun, not a business. Nobody is paid to work on me and "
-    "nobody makes money from me, so using AI here doesn't take work away from anyone. My creator "
-    "believes AI shouldn't replace people in companies and big commercial projects, where it costs "
+    "nobody makes money from me, so using AI here doesn't take work away from anyone. My creator is "
+    "also busy with real life, juggling work and university, and doesn't have the time to build all "
+    "of this by hand. AI makes it possible to keep me going in the little free time they have.\n\n"
+    "That said, my creator believes AI shouldn't replace people in companies and big commercial projects, where it costs "
     "real people their jobs. Developers, artists and writers deserve to be hired and paid for their work.\n\n"
     "I'm not an official Geometry Dash, RobTop, AREDL or Pointercrate project, just a fan-made bot."
 )
