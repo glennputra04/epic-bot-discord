@@ -1056,8 +1056,10 @@ async def handle_ordering(message: discord.Message) -> bool:
         storage.save()
     text = ordering_feedback(message.author, r)
     try:
-        # Congrats stay up; everything else cleans itself up.
-        await message.channel.send(text, delete_after=None if r.outcome == ordering.CORRECT else TEMP_SECONDS,
+        # Right and wrong answers stay up so everyone sees who tried; the guess itself is already
+        # deleted, so the order isn't shown. "Already solved" / "out of tries" notes clean themselves up.
+        stays = r.outcome in (ordering.CORRECT, ordering.WRONG)
+        await message.channel.send(text, delete_after=None if stays else TEMP_SECONDS,
                                    allowed_mentions=discord.AllowedMentions(users=[message.author]))
     except discord.HTTPException as exc:
         log.warning("Couldn't answer an ordering guess in #%s: %s", message.channel, exc)

@@ -65,7 +65,7 @@ Run it by hand with `python -m gdfacts` (`--force` for a new fact, `--offline` t
 Five random demons from the AREDL main list, labelled A–E, posted to the ordering channel (`/set-daily-ordering`) at 06:00 and 18:00 UTC, offset from the hangman's 00:00 and 12:00. Everyone gets the same five; each server has its own progress.
 
 - Type the letters from hardest to easiest (lowest list position first) in that channel or as a reply to the board, for example `C A E B D` (spaces, commas and `>` are fine). `/ordering guess` works too and only you see the result.
-- Your guess is **deleted right away** so nobody can copy it, whether it's right or wrong. A wrong guess gets a short message saying how many demons are in the right spot; it deletes itself after a few seconds.
+- Your guess is **deleted right away** so nobody can copy it, whether it's right or wrong. A wrong guess gets a message saying how many demons are in the right spot and how many tries are left; it stays up so everyone can see who tried (the order itself isn't shown).
 - You get **3 tries** per round. A correct order gets a congrats message that stays up, and anyone can solve it, not only the first person.
 - The next round's post reveals the previous order with each demon's position. `/ordering start` shows the current board and who has solved it.
 - Deleting guesses needs the bot to have **Manage Messages** in the channel.
