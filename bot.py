@@ -699,6 +699,39 @@ async def leaderboard_cmd(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(embed=embed)
 
 
+ABOUT_TEXT = (
+    "Hi! I'm a small passion project, made for fun by a Geometry Dash fan who wanted "
+    "something cozy and nerdy for their server.\n\n"
+    "**How I was made:** I'm written in Python with discord.py, and I was built with the help of AI. "
+    "My creator planned the features and tested everything, and an AI coding assistant helped write "
+    "and check the code along the way.\n\n"
+    "I'm not an official Geometry Dash, RobTop, AREDL or Pointercrate project, just a fan-made bot."
+)
+ABOUT_FEATURES = (
+    "💬 Question of the Day\n"
+    "🧩 Daily Crossword and 🔎 Word Search\n"
+    "🧠 Daily GD Fact\n"
+    "🎯 AREDL Hangman and 📊 Demonlist Ordering\n"
+    "🎰 AREDL RNG (collect levels!)"
+)
+ABOUT_CREDITS = (
+    "Level data from [AREDL](https://aredl.net/), [Pointercrate](https://pointercrate.com/), "
+    "[GDHistory](https://history.geometrydash.eu/) and the [Geometry Dash Wiki](https://geometrydash.wiki.gg/). "
+    "Questions from [boneitis.org](https://boneitis.org/), puzzles via [Puzzel.org](https://puzzel.org/)."
+)
+
+
+@client.tree.command(name="about", description="About this bot and how it was made")
+async def about_cmd(interaction: discord.Interaction) -> None:
+    embed = discord.Embed(title="👋 About me", description=ABOUT_TEXT, color=discord.Color.blurple())
+    embed.add_field(name="What I do", value=ABOUT_FEATURES, inline=False)
+    embed.add_field(name="Thanks to", value=ABOUT_CREDITS, inline=False)
+    if client.user:
+        embed.set_thumbnail(url=client.user.display_avatar.url)
+    embed.set_footer(text="Made with ❤️ (and some AI help) • a passion project")
+    await interaction.response.send_message(embed=embed)
+
+
 # --------------------------------------------------------------------------- #
 # Daily channel setup (one channel per feature per server)
 # --------------------------------------------------------------------------- #

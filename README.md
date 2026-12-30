@@ -89,6 +89,7 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 | `/progress` | Your solved clues and found words (only you see it) |
 | `/yesterday` | Yesterday's crossword and word search solutions |
 | `/leaderboard` | Top 10 solvers |
+| `/about` | About the bot: a passion project built with the help of AI |
 | `/hangman start` | Show the current AREDL hangman board |
 | `/hangman guess` | Guess a letter/digit or the full level name |
 | `/hangman giveup` | See the answer (only you see it); you're out for this round |
