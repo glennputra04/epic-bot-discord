@@ -705,6 +705,10 @@ ABOUT_TEXT = (
     "**How I was made:** I'm written in Python with discord.py, and I was built with the help of AI. "
     "My creator planned the features and tested everything, and an AI coding assistant helped write "
     "and check the code along the way.\n\n"
+    "**Why AI?** I'm a hobby project made for fun, not a business. Nobody is paid to work on me and "
+    "nobody makes money from me, so using AI here doesn't take work away from anyone. My creator "
+    "believes AI shouldn't replace people in companies and big commercial projects, where it costs "
+    "real people their jobs. Developers, artists and writers deserve to be hired and paid for their work.\n\n"
     "I'm not an official Geometry Dash, RobTop, AREDL or Pointercrate project, just a fan-made bot."
 )
 ABOUT_FEATURES = (
