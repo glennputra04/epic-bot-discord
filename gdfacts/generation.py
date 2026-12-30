@@ -8,6 +8,7 @@ facts, using each discovery's plain template sentence.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -17,6 +18,8 @@ import aiohttp
 
 log = logging.getLogger(__name__)
 
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+RETRY_WAIT = (5, 15, 30)  # seconds before each retry
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-helium"
 
@@ -83,18 +86,23 @@ async def chat(prompt: str, session: aiohttp.ClientSession | None = None) -> str
     own = session is None
     session = session or aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=90))
     try:
-        for attempt in range(2):
+        for attempt in range(4):
             async with session.post(cfg["base_url"] + "chat/completions", json=body, headers=headers) as resp:
                 if resp.status == 400 and "response_format" in body:
                     body.pop("response_format")  # some providers don't support JSON mode
+                    continue
+                if resp.status in RETRY_STATUSES and attempt < 3:
+                    # Free tiers often answer "high demand" (503) or rate-limit (429); wait and retry.
+                    log.info("LLM busy (HTTP %s), retrying in %ss", resp.status, RETRY_WAIT[attempt])
+                    await asyncio.sleep(RETRY_WAIT[attempt])
                     continue
                 if resp.status != 200:
                     log.warning("LLM request failed: HTTP %s %s", resp.status, (await resp.text())[:300])
                     return None
                 data = await resp.json(content_type=None)
                 return ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
-    except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
-        log.warning("LLM request failed: %s", exc)
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as exc:
+        log.warning("LLM request failed: %s", str(exc) or type(exc).__name__)
     finally:
         if own:
             await session.close()

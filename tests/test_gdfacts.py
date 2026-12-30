@@ -289,6 +289,35 @@ class TestGeneration(unittest.TestCase):
         self.assertEqual(generation.parse_candidates("no json here"), [])
         self.assertEqual(generation.parse_candidates('{"candidates": "nope"}'), [])
 
+    def test_busy_llm_is_retried(self):
+        class Resp:
+            def __init__(self, status, body=None):
+                self.status, self.body = status, body
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            async def text(self):
+                return "busy"
+
+            async def json(self, content_type=None):
+                return self.body
+
+        ok = {"choices": [{"message": {"content": '{"candidates": []}'}}]}
+        replies = [Resp(503), Resp(429), Resp(200, ok)]
+        session = mock.Mock()
+        session.post = mock.Mock(side_effect=lambda *a, **k: replies.pop(0))
+
+        async def go():
+            with mock.patch.object(generation.asyncio, "sleep", new=mock.AsyncMock()):
+                return await generation.chat("hi", session=session)
+
+        self.assertEqual(asyncio.run(go()), '{"candidates": []}')
+        self.assertEqual(session.post.call_count, 3)
+
     def test_prompt_contains_evidence(self):
         prompt = generation.build_prompt(sample_discovery(), [], 2)
         self.assertIn("Pointercrate lists 12 creators", prompt)
