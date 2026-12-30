@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 # Daily features that each have their own channel per guild (/set-daily-<feature>).
-DAILY_FEATURES = ("qotd", "crossword", "wordsearch", "aredl", "ordering")
+DAILY_FEATURES = ("qotd", "crossword", "wordsearch", "aredl", "ordering", "gdfact")
 
 
 def _write_json(path: Path, data: Any) -> None:

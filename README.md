@@ -6,6 +6,7 @@ A Python Discord bot with daily puzzles and two AREDL games:
 - **🧩 Daily Crossword:** a crossword built from `words.json`, with a **Play on Puzzel** link from the [Puzzel.org Puzzle API](https://puzzel.org/en/developers/puzzle-api).
 - **🔎 Daily Word Search:** an 8-word search built from the same list, also with a Puzzel link. Players get each word's clue but not the word itself, so they work out the word and then find it in the grid.
 - **🎯 Daily AREDL Hangman:** guess the name of a level from the [AREDL API](https://api.aredl.net/v2/docs), with its description as a hint and 3 lives per player. The level's verification video is posted when it's solved.
+- **🧠 Daily GD Fact:** one researched, verified Geometry Dash fact a day from Pointercrate, AREDL, GDHistory and the GD Wiki.
 - **📊 Demonlist Ordering:** five random AREDL demons to sort from hardest to easiest, with a new set every 12 hours.
 - **🎰 AREDL RNG:** a random AREDL level spawns every hour; the first person to type `collect` adds it to their inventory. Higher-ranked levels are rarer.
 
@@ -37,6 +38,27 @@ _ _ _ _ _ _ _  /  _ _
 - When someone completes the name, the bot also posts the level's verification video (from the AREDL level details), if AREDL has one.
 - The puzzle stays open until someone completes the name. A solved puzzle stays solved until the next round, and the next round's post in the AREDL daily channel reveals the previous level either way.
 - `/hangman giveup` is personal: it shows you the answer (only you see it) and puts you out for the round. It doesn't end the puzzle for anyone else.
+
+## Daily GD Fact
+
+Once a day, at `POST_TIME` with the other daily posts, the bot researches and posts **one** verified Geometry Dash fact in the GD fact channel (`/set-daily-gdfact`). `/gdfact` shows today's fact anywhere.
+
+How a fact is made (`gdfacts/`):
+
+1. **Collect** from Pointercrate, AREDL, GDHistory, GDBrowser (optional) and the Geometry Dash Wiki. Each source is cached in `data/gdfacts/sources/` and refreshed about once a day; a source that's down keeps its last cache and the others carry on.
+2. **Discover** candidate facts with plain Python: players who verified several top demons, demons with few victors, huge collabs, shared songs, rare tags, enjoyment extremes, list disagreements between AREDL and Pointercrate, ranking changes from daily snapshots, upload dates, object counts, the first Weekly Demon, wiki history and more. Each one keeps its evidence and source URLs.
+3. **Retrieve** related documents (keyword BM25 search over the cached data, no database) and **generate** 2 wordings with a free LLM (Gemini by default).
+4. **Verify** each wording against its evidence with deterministic checks: every number, date, name and strong word ("first", "most", ...) must appear in the evidence, sources must be URLs the bot actually fetched, data must be recent, and the JSON must match the schema. The LLM never checks its own work. Historical "first/only/most" claims from the wiki also need a second source.
+5. **Dedupe** against `published_history.json` (exact, normalized, same event, word overlap) and prefer categories and subjects that weren't used recently.
+6. **Save** the one chosen fact to `data/gdfacts/facts/daily_fact.json` and append it to `published_history.json`.
+
+If every LLM wording fails verification (or there's no API key), the bot posts the discovery's plain data-based sentence instead. If nothing can be verified, it posts nothing new and keeps the previous fact. `data/gdfacts/facts/last_run.json` shows why each candidate was accepted or rejected.
+
+Categories (60 to start), their weights, the scoring weights and cooldowns are in `gdfacts/categories.json`. Turn a category off with `"enabled": false`, or add new ones.
+
+**Free LLM:** get a free Gemini API key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and put it in `GEMINI_API_KEY`. Any OpenAI-compatible API works too (Groq, OpenRouter, a local Ollama) via `GDFACTS_LLM_BASE_URL`, `GDFACTS_LLM_MODEL` and `GDFACTS_LLM_API_KEY`. On Gemini's free tier, Google may use the prompts (public GD data) to improve its products.
+
+Run it by hand with `python -m gdfacts` (`--force` for a new fact, `--offline` to use only the caches). Tests: `python -m unittest discover -s tests -t .`
 
 ## Demonlist Ordering
 
@@ -70,6 +92,7 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 | `/hangman start` | Show the current AREDL hangman board |
 | `/hangman guess` | Guess a letter/digit or the full level name |
 | `/hangman giveup` | See the answer (only you see it); you're out for this round |
+| `/gdfact` | Today's Geometry Dash fact |
 | `/ordering start` | Show this round's Demonlist Ordering board |
 | `/ordering guess` | Send your order, hardest to easiest (only you see the result) |
 | `/inventory [user] [page]` | AREDL levels you (or someone else) collected |
@@ -80,6 +103,7 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 | `/set-daily-crossword [channel]` | *(Manage Server)* Post the daily crossword in a channel (default: this one) |
 | `/set-daily-wordsearch [channel]` | *(Manage Server)* Post the daily word search in a channel (default: this one) |
 | `/set-daily-aredl [channel]` | *(Manage Server)* Post the daily AREDL hangman in a channel (default: this one) |
+| `/set-daily-gdfact [channel]` | *(Manage Server)* Post the Daily GD Fact in a channel (default: this one) |
 | `/set-daily-ordering [channel]` | *(Manage Server)* Post Demonlist Ordering in a channel (default: this one) |
 | `/unset-daily` | *(Manage Server)* Turn one daily post (or all of them) off in this server |
 | `/daily-channels` | *(Manage Server)* Show where each daily post goes (only you see it) |
@@ -90,7 +114,7 @@ Run `/set-aredl-rng` in a channel (Manage Server) and a random level from the AR
 
 Each daily post goes only to its own channel, so you can split them up per server:
 
-- Question of the Day, crossword and word search are posted at `POST_TIME` (`TIMEZONE`); the hangman at 00:00 and 12:00 UTC; Demonlist Ordering at 06:00 and 18:00 UTC.
+- Question of the Day, crossword, word search and the GD fact are posted at `POST_TIME` (`TIMEZONE`); the hangman at 00:00 and 12:00 UTC; Demonlist Ordering at 06:00 and 18:00 UTC.
 - `DAILY_CHANNEL_ID` in `.env` is the default for any feature a server hasn't set or turned off.
 - `/unset-daily` turns a feature off for that server, including the `DAILY_CHANNEL_ID` default.
 - Servers set up with the old `/setchannel` keep getting every feature in that channel after upgrading.
@@ -161,6 +185,8 @@ wordsearch.py  Word search generator and text renderer
 hangman.py     Daily AREDL hangman: API client, masking, guesses and lives
 ratelimit.py   Per-user/per-channel rate limits (token bucket)
 words.json     Word/clue bank
+gdfacts/       Daily GD Facts: sources, retrieval, discovery, LLM writing, verification, duplicates
+tests/         Tests for gdfacts (mocked, no network)
 ordering.py    Demonlist Ordering: rounds, picking demons, guesses and tries
 aredl_rng.py   AREDL RNG: rarities, weighted spawns, inventories
 storage.py     JSON file storage (data/state.json + data/leaderboard.json + data/inventory.json)
