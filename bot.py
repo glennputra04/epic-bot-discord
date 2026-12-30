@@ -7,6 +7,7 @@ import datetime as dt
 import logging
 import math
 import os
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,7 @@ load_dotenv()  # before importing puzzel, which reads its settings from the envi
 import answers  # noqa: E402
 import aredl_rng  # noqa: E402
 import game  # noqa: E402
+import gdfacts  # noqa: E402
 import hangman  # noqa: E402
 import ordering  # noqa: E402
 import puzzel  # noqa: E402
@@ -47,6 +49,8 @@ channel_limiter = ratelimit.RateLimiter(*ratelimit.parse_rate(os.getenv("RATELIM
 
 CORRECT, WRONG = "✅", "❌"
 storage = Storage(DATA_FILE, LEADERBOARD_FILE, INVENTORY_FILE)
+# Daily GD Facts keeps its source caches, snapshots and fact history next to DATA_FILE.
+gdfacts.store.ROOT = Path(os.getenv("GDFACTS_DIR") or Path(DATA_FILE).parent / "gdfacts")
 puzzel_lock = asyncio.Lock()
 hangman_lock = asyncio.Lock()
 ordering_lock = asyncio.Lock()
@@ -470,10 +474,41 @@ async def handle_hangman(message: discord.Message) -> bool:
 
 async def post_daily(channel: discord.abc.Messageable) -> None:
     day = today()
+    fact = asyncio.create_task(gd_fact_for(day))  # research takes a while; start it first
     q = await question_for(day)
     await channel.send(embed=qotd_embed(q, day))
     await send_crossword(channel, day)
     await send_wordsearch(channel, day)
+    await channel.send(embed=gdfact_embed(await fact, day))
+
+
+async def gd_fact_for(day: str) -> dict | None:
+    """Today's GD fact: made once per day, then read from data/gdfacts/facts/daily_fact.json."""
+    try:
+        return await gdfacts.run(day)
+    except Exception:
+        log.exception("Daily GD Facts failed for %s", day)
+        return gdfacts.today_fact(day)
+
+
+def gdfact_embed(fact: dict | None, day: str) -> discord.Embed:
+    if fact is None:
+        return discord.Embed(
+            title=f"🧠 Daily GD Fact — {day}",
+            description="Couldn't find a fact I could verify today. Try `/gdfact` again later!",
+            color=discord.Color.light_grey(),
+        )
+    embed = discord.Embed(title=f"🧠 Daily GD Fact — {fact['date']}", description=f"**{fact['title']}**\n\n{fact['fact']}",
+                          color=discord.Color.from_rgb(0, 200, 255))
+    links = []
+    for url in fact.get("source_urls", [])[:4]:
+        host = url.split("/")[2].removeprefix("www.").removeprefix("api.")
+        links.append(f"[{host}]({url})")
+    if links:
+        embed.add_field(name="Sources", value=" • ".join(links), inline=False)
+    embed.set_footer(text=f"Data as of {fact.get('fact_as_of')} • rankings change over time • "
+                          f"{fact.get('category', '').replace('_', ' ').title()}")
+    return embed
 
 
 async def send_crossword(channel: discord.abc.Messageable, day: str) -> discord.Message:
@@ -490,7 +525,7 @@ async def send_wordsearch(channel: discord.abc.Messageable, day: str) -> discord
     return msg
 
 
-POST_FEATURES = ("qotd", game.CROSSWORD, game.WORDSEARCH)  # posted by daily_post, in this order
+POST_FEATURES = ("qotd", game.CROSSWORD, game.WORDSEARCH, "gdfact")  # posted by daily_post, in this order
 
 
 def default_guild_id() -> int | None:
@@ -533,7 +568,10 @@ async def daily_post() -> None:
         storage.save()
     day = today()
     question: list[dict | None] = []  # fetched lazily, once per run
-    for channel_id, features in daily_post_plan().items():
+    plan = daily_post_plan()
+    # Research the GD fact in the background while the other posts go out.
+    fact_task = asyncio.create_task(gd_fact_for(day)) if any("gdfact" in f for f in plan.values()) else None
+    for channel_id, features in plan.items():
         channel = await resolve_channel(channel_id)
         if channel is None:
             continue
@@ -547,6 +585,8 @@ async def daily_post() -> None:
                     await send_crossword(channel, day)
                 elif feature == game.WORDSEARCH:
                     await send_wordsearch(channel, day)
+                elif feature == "gdfact" and fact_task is not None:
+                    await channel.send(embed=gdfact_embed(await fact_task, day))
         except discord.HTTPException:
             log.exception("Failed to post daily content to %s", channel_id)
 
@@ -659,6 +699,45 @@ async def leaderboard_cmd(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(embed=embed)
 
 
+ABOUT_TEXT = (
+    "Hi! I'm a small passion project, made for fun by a Geometry Dash fan who wanted "
+    "something cozy and nerdy for their server.\n\n"
+    "**How I was made:** I'm written in Python with discord.py, and I was built with the help of AI. "
+    "My creator planned the features and tested everything, and an AI coding assistant helped write "
+    "and check the code along the way.\n\n"
+    "**Why AI?** I'm a hobby project made for fun, not a business. Nobody is paid to work on me and "
+    "nobody makes money from me, so using AI here doesn't take work away from anyone. My creator is "
+    "also busy with real life, juggling work and university, and doesn't have the time to build all "
+    "of this by hand. AI makes it possible to keep me going in the little free time they have.\n\n"
+    "That said, my creator believes AI shouldn't replace people in companies and big commercial projects, where it costs "
+    "real people their jobs. Developers, artists and writers deserve to be hired and paid for their work.\n\n"
+    "I'm not an official Geometry Dash, RobTop, AREDL or Pointercrate project, just a fan-made bot."
+)
+ABOUT_FEATURES = (
+    "💬 Question of the Day\n"
+    "🧩 Daily Crossword and 🔎 Word Search\n"
+    "🧠 Daily GD Fact\n"
+    "🎯 AREDL Hangman and 📊 Demonlist Ordering\n"
+    "🎰 AREDL RNG (collect levels!)"
+)
+ABOUT_CREDITS = (
+    "Level data from [AREDL](https://aredl.net/), [Pointercrate](https://pointercrate.com/), "
+    "[GDHistory](https://history.geometrydash.eu/) and the [Geometry Dash Wiki](https://geometrydash.wiki.gg/). "
+    "Questions from [boneitis.org](https://boneitis.org/), puzzles via [Puzzel.org](https://puzzel.org/)."
+)
+
+
+@client.tree.command(name="about", description="About this bot and how it was made")
+async def about_cmd(interaction: discord.Interaction) -> None:
+    embed = discord.Embed(title="👋 About me", description=ABOUT_TEXT, color=discord.Color.blurple())
+    embed.add_field(name="What I do", value=ABOUT_FEATURES, inline=False)
+    embed.add_field(name="Thanks to", value=ABOUT_CREDITS, inline=False)
+    if client.user:
+        embed.set_thumbnail(url=client.user.display_avatar.url)
+    embed.set_footer(text="Made with ❤️ (and some AI help) • a passion project")
+    await interaction.response.send_message(embed=embed)
+
+
 # --------------------------------------------------------------------------- #
 # Daily channel setup (one channel per feature per server)
 # --------------------------------------------------------------------------- #
@@ -668,6 +747,7 @@ DAILY_LABELS = {
     game.WORDSEARCH: "🔎 Daily Word Search",
     "aredl": "🎯 Daily AREDL Hangman",
     "ordering": "📊 Demonlist Ordering",
+    "gdfact": "🧠 Daily GD Fact",
 }
 
 
@@ -742,6 +822,7 @@ for _feature in DAILY_FEATURES:
     app_commands.Choice(name="Word Search", value=game.WORDSEARCH),
     app_commands.Choice(name="AREDL Hangman", value="aredl"),
     app_commands.Choice(name="Demonlist Ordering", value="ordering"),
+    app_commands.Choice(name="Daily GD Fact", value="gdfact"),
     app_commands.Choice(name="All of them", value="all"),
 ])
 @app_commands.guild_only()
@@ -790,11 +871,19 @@ async def setchannel_cmd(interaction: discord.Interaction) -> None:
     await set_daily(interaction, DAILY_FEATURES, None)
 
 
-@client.tree.command(name="postnow", description="Post today's question and puzzles here right now")
+@client.tree.command(name="gdfact", description="Today's Geometry Dash fact")
+async def gdfact_cmd(interaction: discord.Interaction) -> None:
+    await interaction.response.defer()  # the first call of the day researches the fact (can take a minute)
+    day = today()
+    await interaction.followup.send(embed=gdfact_embed(await gd_fact_for(day), day))
+
+
+@client.tree.command(name="postnow", description="Post today's question, puzzles and GD fact here right now")
 @app_commands.guild_only()
 @app_commands.default_permissions(manage_guild=True)
 async def postnow_cmd(interaction: discord.Interaction) -> None:
-    await interaction.response.send_message("Posting today's daily content…", ephemeral=True)
+    await interaction.response.send_message("Posting today's daily content… (the GD fact can take a minute)",
+                                            ephemeral=True)
     await post_daily(interaction.channel)  # type: ignore[arg-type]
 
 
@@ -973,8 +1062,10 @@ async def handle_ordering(message: discord.Message) -> bool:
         storage.save()
     text = ordering_feedback(message.author, r)
     try:
-        # Congrats stay up; everything else cleans itself up.
-        await message.channel.send(text, delete_after=None if r.outcome == ordering.CORRECT else TEMP_SECONDS,
+        # Right and wrong answers stay up so everyone sees who tried; the guess itself is already
+        # deleted, so the order isn't shown. "Already solved" / "out of tries" notes clean themselves up.
+        stays = r.outcome in (ordering.CORRECT, ordering.WRONG)
+        await message.channel.send(text, delete_after=None if stays else TEMP_SECONDS,
                                    allowed_mentions=discord.AllowedMentions(users=[message.author]))
     except discord.HTTPException as exc:
         log.warning("Couldn't answer an ordering guess in #%s: %s", message.channel, exc)

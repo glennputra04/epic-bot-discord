@@ -1,0 +1,591 @@
+{
+  "_comment": "Daily GD Facts settings. Add categories freely; discoveries for unknown or disabled categories are skipped.",
+  "categories": [
+    {
+      "id": "game_history",
+      "name": "Game History",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "game_updates",
+      "name": "Game Updates",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "official_levels",
+      "name": "Official Levels",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "game_mechanics",
+      "name": "Game Mechanics",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "game_modes",
+      "name": "Game Modes",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "icons_and_cosmetics",
+      "name": "Icons and Cosmetics",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "achievements",
+      "name": "Achievements",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "secrets_and_easter_eggs",
+      "name": "Secrets and Easter Eggs",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "game_physics",
+      "name": "Game Physics",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_editor",
+      "name": "Level Editor",
+      "group": "Game and Development",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_history",
+      "name": "Level History",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "upload_dates"
+      ],
+      "tags": []
+    },
+    {
+      "id": "level_creators",
+      "name": "Level Creators",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_statistics",
+      "name": "Level Statistics",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "object_counts",
+        "downloads",
+        "likes"
+      ],
+      "tags": []
+    },
+    {
+      "id": "level_difficulty",
+      "name": "Level Difficulty",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_design",
+      "name": "Level Design",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_series",
+      "name": "Level Series",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_records",
+      "name": "Level Records",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "featured_and_rated_levels",
+      "name": "Featured and Rated Levels",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "platformer_levels",
+      "name": "Platformer Levels",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "community_projects",
+      "name": "Community Projects",
+      "group": "Levels and Creation",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "demonlist_history",
+      "name": "Demonlist History",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "extreme_demons",
+      "name": "Extreme Demons",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "first_victors",
+      "name": "First Victors",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "verifiers",
+      "name": "Verifiers",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "multiple_verifications"
+      ],
+      "tags": []
+    },
+    {
+      "id": "top_players",
+      "name": "Top Players",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "demonlist_progression",
+      "name": "Demonlist Progression",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "ranking_changes"
+      ],
+      "tags": []
+    },
+    {
+      "id": "challenge_list",
+      "name": "Challenge List",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "platformer_demonlist",
+      "name": "Platformer Demonlist",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "impossible_levels",
+      "name": "Impossible Levels",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "completion_records",
+      "name": "Completion Records",
+      "group": "Demonlist and Competitive Scene",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "famous_players",
+      "name": "Famous Players",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "famous_creators",
+      "name": "Famous Creators",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "community_events",
+      "name": "Community Events",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "controversies",
+      "name": "Controversies",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "memes_and_trends",
+      "name": "Memes and Trends",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "youtube_and_content_creators",
+      "name": "YouTube and Content Creators",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "music_and_artists",
+      "name": "Music and Artists",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "shared_songs",
+        "level_songs"
+      ],
+      "tags": []
+    },
+    {
+      "id": "collaborations",
+      "name": "Collaborations",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "creator_counts"
+      ],
+      "tags": []
+    },
+    {
+      "id": "community_records",
+      "name": "Community Records",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "gd_subcultures",
+      "name": "GD Subcultures",
+      "group": "Community and Culture",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "modding",
+      "name": "Modding",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "tools_and_utilities",
+      "name": "Tools and Utilities",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "game_files",
+      "name": "Game Files",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "performance",
+      "name": "Performance",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "exploits_and_glitches",
+      "name": "Exploits and Glitches",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "platform_differences",
+      "name": "Platform Differences",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "level_verification",
+      "name": "Level Verification",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "data_and_statistics",
+      "name": "Data and Statistics",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "custom_content",
+      "name": "Custom Content",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "technical_history",
+      "name": "Technical History",
+      "group": "Technical and Advanced Topics",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "world_records",
+      "name": "World Records",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "firsts_and_lasts",
+      "name": "Firsts and Lasts",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "rarest_things",
+      "name": "Rarest Things",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "biggest_and_smallest",
+      "name": "Biggest and Smallest",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "hidden_connections",
+      "name": "Hidden Connections",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "coincidences",
+      "name": "Coincidences",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "forgotten_history",
+      "name": "Forgotten History",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "unsolved_mysteries",
+      "name": "Unsolved Mysteries",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "myths_and_misconceptions",
+      "name": "Myths and Misconceptions",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [],
+      "tags": []
+    },
+    {
+      "id": "comparisons",
+      "name": "Comparisons",
+      "group": "Special and Unusual Facts",
+      "enabled": true,
+      "weight": 1.0,
+      "subcategories": [
+        "list_differences"
+      ],
+      "tags": []
+    }
+  ],
+  "scoring": {
+    "accuracy": 0.4,
+    "interest": 0.25,
+    "novelty": 0.15,
+    "diversity": 0.1,
+    "clarity": 0.1
+  },
+  "selection": {
+    "candidates_to_try": 3,
+    "llm_alternatives": 2,
+    "category_cooldown_days": 7,
+    "entity_cooldown_days": 30,
+    "repeat_after_days": 365,
+    "max_source_age_days": 14,
+    "similarity_threshold": 0.6
+  },
+  "sources": {
+    "gdbrowser": true
+  },
+  "wiki_categories": {
+    "Updates (base content)": "game_updates",
+    "Main levels (base content)": "official_levels",
+    "Platformer levels": "platformer_levels",
+    "Map Pack levels": "level_history",
+    "Classic levels": "level_history",
+    "Demon List levels": "extreme_demons",
+    "Players": "famous_players",
+    "Community activities": "community_events"
+  }
+}
